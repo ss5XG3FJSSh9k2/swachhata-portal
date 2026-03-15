@@ -68,10 +68,10 @@ if (uploadArea && photoInput) {
     });
 }
 
-// Form Submission (Simulated)
+// Form Submission (Connected to Backend)
 const issueForm = document.getElementById('issueForm');
 if (issueForm) {
-    issueForm.addEventListener('submit', (e) => {
+    issueForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = issueForm.querySelector('button');
         const originalText = btn.innerText;
@@ -79,18 +79,53 @@ if (issueForm) {
         btn.innerText = 'Submitting...';
         btn.disabled = true;
 
-        setTimeout(() => {
+        try {
+            // Create FormData object directly from the form
+            // This automatically grabs the file input and all named fields
+            const formData = new FormData(issueForm);
+            
+            // To ensure the file is appended with the correct field name 'photo' matching Multer
+            const photoFile = document.getElementById('photoInput').files[0];
+            if (photoFile) {
+                 formData.set('photo', photoFile); // Overwrite if it grabbed it weirdly
+            }
+
+            const response = await fetch('http://localhost:3000/api/reports', {
+                method: 'POST',
+                body: formData // Note: When using FormData, fetch automatically sets the correct Content-Type (multipart/form-data) with the boundary
+            });
+
+            if (!response.ok) {
+                throw new Error('Server responded with an error');
+            }
+
+            const result = await response.json();
+            console.log(result);
+
             btn.innerText = 'Report Submitted Successfully!';
             btn.style.backgroundColor = '#059669';
             issueForm.reset();
             
+            // Reset UI
             setTimeout(() => {
                 btn.innerText = originalText;
                 btn.disabled = false;
                 btn.style.backgroundColor = '';
                 uploadArea.querySelector('p').innerText = 'Click or drag to upload a photo';
+                uploadArea.style.borderColor = 'var(--glass-border)';
             }, 3000);
-        }, 1500);
+
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            btn.innerText = 'Submission Failed. Try Again.';
+            btn.style.backgroundColor = '#ef4444'; // Red for error
+            
+             setTimeout(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+                btn.style.backgroundColor = '';
+            }, 3000);
+        }
     });
 }
 
